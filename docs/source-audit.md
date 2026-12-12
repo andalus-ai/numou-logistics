@@ -1,37 +1,74 @@
 # Original source reconciliation audit
 
 **Audit date:** 2026-12-12  
-**Source inspected:** `andalus-ai/numu`, default branch `main`  
-**Target inspected:** `andalus-ai/numou-logistics`, default branch `main`
+**Current source inspected:** `andalus-ai/numu/main`  
+**Recovered historical source inspected:** `andalus-ai/numu` commit `12ce98aff7cc3f86e1263de1697cb9733a243e57`  
+**Target inspected:** `andalus-ai/numou-logistics`
 
 ## Findings
 
 1. The target `numou-logistics` repository was empty before the foundation bootstrap.
-2. The current recursive Git tree for `andalus-ai/numu/main` contains no `logistics/` or `transport/` source directory and no root `pom.xml`.
-3. Direct reads of `logistics/pom.xml` and `transport/pom.xml` on the current `numu/main` return 404. Therefore the present branch cannot be used as the source for a direct module copy or a reproducible Maven reactor build.
-4. The monorepo still contains substantial Courier/Transportation architecture and milestone documentation. Examples include:
+2. The current `numu/main` tree contains no `logistics/` or `transport/` source directory and no root Maven `pom.xml`. The historical source must not be inferred from current-main documentation alone.
+3. **A source-bearing historical commit has now been identified:** `12ce98aff7cc3f86e1263de1697cb9733a243e57` (2026-11-02). At that revision, both `logistics/` and `transport/` exist in the repository tree.
+4. The historical `logistics/pom.xml` defines a `numou-fms` reactor with:
+   - `numou-fleet`
+   - `numou-courier-domain`
+   - `numou-courier-application`
+   - `numou-courier-postgres-adapter`
+   - a separate `bom/pom.xml`
+5. The historical `transport/pom.xml` defines a separate `numou-transport` reactor with:
+   - `transport-domain`
+   - `transport-spi`
+   - `transport-application`
+   - `transport-runtime-quarkus`
+   - `transport-postgres-adapter`
+   - `transport-payment-adapter`
+6. The historical parent references `tech.kayys.numou:numou-framework:0.1.0-SNAPSHOT` and a relative path into the old `core/framework` tree. That parent is not a valid dependency assumption for the new standalone repository. Maven coordinates, framework APIs, Java/Quarkus baseline, and transitive dependencies must be reconciled against current extracted repositories before copying build files.
+7. The historical `logistics/README.md` describes broad Fleet Management features, but it is not a reliable module specification. Treat implementation and tests as source of truth, not the README's completion claims.
+8. The monorepo retains Courier/Transportation architecture and milestone documentation, including:
    - `docs/architecture/ADR-002-neutral-supply-chain-logistics.md`
    - `docs/architecture/SUPPLY-CHAIN-BOUNDARIES.md`
    - `docs/architecture/CARGO-COURIER-MILESTONE-7.md` and `CARGO-COURIER-MILESTONE-8.md`
    - `docs/courier/M53-shipment-booking-idempotency.md`
    - `docs/courier/M54-shipment-capability-authorization-boundary.md`
    - `docs/courier/M55-partner-webhook-authentication.md`
-5. The documentation describes an established Courier capability: shipment booking and tracking, hub operations, pickup/dispatch, proof of delivery, transactional outbox, partner integration, authorization, and webhook signature verification. It also references a historical `logistics/pom.xml` reactor. These references are useful migration evidence, but they do not prove that the corresponding source files remain on the current default branch.
-6. The monorepo also has a `.github/workflows/transport-domain.yml` workflow whose commands reference `transport/pom.xml`; the referenced source path is absent from the current tree. Do not copy this workflow into the target as-is.
+9. The current monorepo also has a `.github/workflows/transport-domain.yml` workflow referencing `transport/pom.xml`, which is absent from current `main`. Do not copy this workflow as-is.
 
 ## Architectural interpretation
 
-The original ADR distinguishes Transportation from Inventory, Warehouse, and Fleet. Transportation owns shipment/consignment movement, carrier/service selection, stops, milestones, ETA, proof of delivery, freight settlement and claims. Fleet owns vehicles, drivers, fuel, maintenance, telematics and compliance. Inventory and Warehouse retain their respective stock and warehouse-execution invariants.
+Keep capability ownership explicit and avoid reviving the old FMS aggregate as a single owner of every operational concern:
 
-For the target repository, Logistics should own shipment, consignment, parcel movement, tracking, transport orchestration, delivery evidence references, returns, and logistics exceptions. It should integrate with Supply Chain for stock/warehouse/fulfillment, Mobility for driver/vehicle/trip execution, CRM for party/customer references, Finance for financial postings, Document for evidence artifacts, and shared Numou workflow/security/foundation contracts.
+- **Logistics/Courier:** shipment and consignment lifecycle, parcel movement, carrier/service selection, tracking milestones, delivery attempts, proof-of-delivery references, returns, claims, and logistics exceptions.
+- **Transport:** scheduled passenger transport, route/service catalog, trips, seat/booking orchestration only where that is the actual historical domain. It is a distinct capability and should not be folded into Courier merely because both involve movement.
+- **Mobility:** driver, vehicle, trip execution, and live location capabilities.
+- **Supply Chain:** inventory, warehouse, fulfillment, and stock invariants.
+- **Finance:** authoritative payments, ledger postings, receivables/payables, and settlement accounting.
+- **CRM/Customer:** party and customer identity/profile references.
+- **Document:** durable evidence/document storage and retrieval.
+- **Shared foundation/security/workflow:** tenancy, identity/authorization contracts, audit, messaging/outbox primitives, and workflow orchestration.
 
-## What is not verified
+The target repository is named `numou-logistics`; therefore do not silently absorb the historical passenger `transport` capability or duplicate Mobility's fleet/driver execution ownership. Record a separate extraction decision for Transport after inspecting its consumers and current repository destination.
 
-- Exact historical source commit and branch containing the last `logistics/` module.
-- Whether the historical Courier and Transport source has already been moved into another capability repository.
-- Exact Maven module list, package names, parent/BOM versions, Java/Quarkus baseline, migrations, and API/event compatibility.
-- Whether historical M53–M55 implementation code is present in a different branch or repository.
+## Migration gates
 
-## Required next action
+Before moving source:
 
-Locate the last source-bearing commit/branch or the already-extracted Courier/Transport repository and compare it with the architecture documents. Then migrate source with history/compatibility preserved, reconcile dependencies against current published Numou artifacts, and establish a clean Maven build. Until then, do not generate replacement domain code that could duplicate or contradict the existing Courier implementation.
+1. Inventory every Java source, test, resource, SQL migration, service descriptor, and module POM under the historical directories.
+2. Identify the latest source-bearing revision and compare it with later commits that changed those paths. The commit above is a verified recovery point, not yet proof that it is the latest complete revision.
+3. Trace dependencies to current repositories and published artifacts; remove stale relative paths and old snapshot-only assumptions.
+4. Preserve package/API compatibility where consumers exist; do not rename public contracts as part of a mechanical extraction.
+5. Preserve tenant scoping, idempotency, outbox atomicity, authorization, replay protection, and delivery-evidence integrity.
+6. Port tests and migrations with the implementation; add build verification before declaring the extraction complete.
+7. Keep Transport and Fleet/Mobility boundaries explicit and document any deferred capability rather than creating placeholder modules.
+
+## What remains unverified
+
+- Whether a later historical commit contains additional source changes after the recovered commit.
+- Whether the old Transport capability has already been extracted to another repository.
+- Exact current published Maven coordinates and compatible Java/Quarkus versions for every dependency.
+- Full source/test/migration inventory and whether the historical code builds independently of the old monorepo parent.
+- Current consumer compatibility and whether any public API/event contracts require a staged migration.
+
+## Next implementation step
+
+Perform a full recursive inventory of the historical `logistics/` source at the recovered commit and compare later Courier/Transport commits. Then prepare a source-preserving extraction into this repository, updating parent/BOM/dependency wiring only after verifying the current dependency repositories. Do not hand-rewrite domain logic or invent replacement Maven coordinates.
