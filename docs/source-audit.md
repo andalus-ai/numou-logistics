@@ -23,7 +23,9 @@
    - `transport-runtime-quarkus`
    - `transport-postgres-adapter`
    - `transport-payment-adapter`
-6. The historical parent references `tech.kayys.numou:numou-framework:0.1.0-SNAPSHOT` and a relative path into the old `core/framework` tree. That parent is not a valid dependency assumption for the new standalone repository. Maven coordinates, framework APIs, Java/Quarkus baseline, and transitive dependencies must be reconciled against current extracted repositories before copying build files.
+6. A recursive Git tree inventory of that commit confirms **278 tracked files** across the two capability roots: **216 under logistics/** and **62 under transport/**. The Logistics subtree contains 178 Java files, 54 Java test files, and 29 SQL migration files; the Transport subtree contains 46 Java files, 10 Java test files, and 6 SQL migration files. These counts include module POMs and documentation and are a source inventory baseline, not a claim that all modules should be copied into this repository.
+
+The historical parent references `tech.kayys.numou:numou-framework:0.1.0-SNAPSHOT` and a relative path into the old `core/framework` tree. That parent is not a valid dependency assumption for the new standalone repository. Maven coordinates, framework APIs, Java/Quarkus baseline, and transitive dependencies must be reconciled against current extracted repositories before copying build files.
 7. The historical `logistics/README.md` describes broad Fleet Management features, but it is not a reliable module specification. Treat implementation and tests as source of truth, not the README's completion claims.
 8. The monorepo retains Courier/Transportation architecture and milestone documentation, including:
    - `docs/architecture/ADR-002-neutral-supply-chain-logistics.md`
@@ -61,12 +63,16 @@ Before moving source:
 6. Port tests and migrations with the implementation; add build verification before declaring the extraction complete.
 7. Keep Transport and Fleet/Mobility boundaries explicit and document any deferred capability rather than creating placeholder modules.
 
+## Extraction scope decision
+
+The first extraction milestone for this repository should recover only the Courier shipment capability and its tests/migrations. The historical Fleet module is not to be copied wholesale: its driver, vehicle, route, and geofence models overlap with the newer Mobility capability and require an explicit ownership review. The separate Transport reactor is passenger transport, not parcel/courier logistics; keep it out of this repository unless a later dependency/consumer audit proves a justified shared boundary.
+
 ## What remains unverified
 
 - Whether a later historical commit contains additional source changes after the recovered commit.
 - Whether the old Transport capability has already been extracted to another repository.
 - Exact current published Maven coordinates and compatible Java/Quarkus versions for every dependency.
-- Full source/test/migration inventory and whether the historical code builds independently of the old monorepo parent.
+- Full source/test/migration dependency closure and whether the historical code builds independently of the old monorepo parent.
 - Current consumer compatibility and whether any public API/event contracts require a staged migration.
 
 ## Next implementation step
