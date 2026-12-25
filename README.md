@@ -1,59 +1,47 @@
 # Numou Logistics
 
-Numou Logistics is the logistics capability boundary for shipment, freight, transportation, fulfillment, delivery, and logistics-network operations in the Numou platform.
+Numou Logistics owns shipment and consignment orchestration, parcel movement, carrier/service selection, tracking milestones, delivery attempts, proof-of-delivery references, returns, claims, and logistics exceptions.
 
-> **Repository status:** foundation bootstrap. Domain implementation is intentionally staged after the original logistics source and its dependency contracts are reconciled.
+> **Repository status:** partial Courier source recovery is merged; the standalone Maven build is not yet wired or verified. Do not treat the current source tree as a release candidate.
 
-## Scope
-
-This repository owns logistics orchestration and logistics-domain records, including:
-
-- Shipment and consignment lifecycle
-- Parcel and package handling
-- Tracking events and shipment status history
-- Freight and transport orders
-- Pickup, dispatch, delivery attempts, proof of delivery, returns, and exceptions
-- Logistics facilities, routes, service areas, and multi-leg movements
-- Logistics-specific service levels, claims, and operational policies
-
-## Capability boundaries
+## Scope and ownership
 
 | Capability | System of record |
 |---|---|
-| Logistics orchestration, shipment, consignment, tracking | **numou-logistics** |
+| Shipment, consignment, parcel lifecycle, carrier/service selection, tracking | **numou-logistics** |
 | Inventory, warehouse stock, reservations, fulfillment inventory | **numou-supply-chain** |
 | Drivers, vehicles, trip execution, live mobility/location | **numou-mobility** |
-| Customer, party, organization, contacts | **numou-crm** (and agreed party contracts) |
-| Identity, authentication, authorization | **numou-identity** / **numou-security** |
-| Payments, receivables, payables, ledger | **numou-finance** |
-| Documents and binary/document lifecycle | **numou-document** |
-| Asset ownership and lifecycle | **numou-asset** |
-| Workflow runtime and orchestration primitives | Numou workflow / Gamelan integration |
-| Shared tenancy, audit, messaging, foundational contracts | Numou core/foundation |
+| Customer and party profiles | **numou-crm** and agreed party contracts |
+| Identity and authorization | **numou-identity** / **numou-security** |
+| Payments, receivables, payables, ledger, settlement accounting | **numou-finance** |
+| Durable document/evidence storage | **numou-document** |
+| Shared tenancy, audit, messaging, workflow primitives | Numou core/foundation and workflow capabilities |
 
-Logistics may reference these capabilities through published contracts. It must not copy their domain entities, persistence models, or business rules.
+Logistics may reference these capabilities through published contracts. It must not copy their domain entities, persistence models, or business rules. Passenger transport remains a separate capability; do not fold it into Courier. Do not revive the historical Fleet module wholesale where it overlaps Mobility.
 
-## Architecture principles
+## Architecture invariants
 
-1. Tenant identity is explicit at every tenant-owned boundary; never trust a tenant identifier supplied without authorization context.
-2. Commands are idempotent where retries or external delivery are possible.
+1. Tenant identity is explicit and authorized at every tenant-owned boundary.
+2. Retried commands are idempotent with documented scope and conflict behavior.
 3. State transitions are validated, auditable, and time-aware.
-4. Integration events are emitted through a transactional outbox when state changes and event publication must be atomic.
-5. External contracts are versioned; internal implementation details are not exposed as public APIs.
-6. Cross-capability workflows use contracts/events rather than direct access to another module's repositories or tables.
-7. Keep domain logic independent of transport, persistence, and framework adapters.
-8. Do not invent dependency coordinates: consume only artifacts published by the corresponding Numou repositories/BOM.
+4. State changes and integration events use a transactional outbox when atomicity is required.
+5. Cross-capability workflows use versioned contracts/events, not direct table or repository access.
+6. Domain logic remains independent of transport, persistence, and framework adapters.
+7. Consume only verified Numou artifacts and BOM-managed versions; never guess Maven coordinates.
 
-## Repository status and next steps
+## Current implementation status
 
-The repository was empty at bootstrap. This initial milestone establishes the ownership boundary and engineering guardrails. The next milestone must reconcile and migrate the existing logistics source from the original Numou repository before adding new domain behavior.
+PR [#2](https://github.com/andalus-ai/numou-logistics/pull/2) is merged. It recovered a partial slice of historical Courier domain and application code, including shipment booking/quoting, delivery task assignment, hub/dispatch concepts, proof-of-delivery application flow, webhook authentication, and related tests.
 
-See:
+The migration is incomplete:
+- The target repository has no root `pom.xml` or `courier/pom.xml` reactor.
+- The migrated child POMs still reference the obsolete `numou-fms:0.1.0-SNAPSHOT` parent via `../pom.xml`.
+- The PostgreSQL adapter, SQL migrations, and remaining source/test closure are not yet present in the merged extraction.
+- Current parent/BOM/foundation/organization coordinates and compatibility have not been verified.
+- No Maven build or test result is claimed.
 
-- [AGENTS.md](AGENTS.md) for contributor and agent instructions
-- [DOMAIN-CAPABILITY-MATRIX.md](DOMAIN-CAPABILITY-MATRIX.md) for ownership and integration boundaries
-- [docs/architecture.md](docs/architecture.md) for the target module architecture
+See [AGENTS.md](AGENTS.md), [DOMAIN-CAPABILITY-MATRIX.md](DOMAIN-CAPABILITY-MATRIX.md), [docs/source-audit.md](docs/source-audit.md), and [docs/migration-checklist.md](docs/migration-checklist.md).
 
 ## Development
 
-Build instructions will be finalized when the existing Maven module structure and published parent/BOM coordinates are verified. Do not add guessed Maven dependencies or claim a green build before that verification.
+Do not add new business behavior or M08 release governance on top of an unbuildable source extraction. First complete the Courier source/dependency inventory, establish a valid standalone Maven reactor against verified artifacts, and pass a clean build and tests. Record actual commands and results in the PR.

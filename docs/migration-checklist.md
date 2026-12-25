@@ -1,57 +1,63 @@
 # Original Numou source migration checklist
 
-Use this checklist before implementing new Logistics behavior. The repository bootstrap must not silently replace existing functionality.
+Preserve the original implementation and its contracts rather than silently replacing it.
 
-## Source inventory
+## Source inventory and history
 
-- [ ] Locate all logistics Maven modules and source packages in `andalus-ai/numu`.
-- [ ] Record each module's POM, artifact ID, package namespace, and dependency graph.
-- [ ] Inventory domain entities, enums, value objects, services, repositories, migrations, APIs, events, and configuration.
-- [ ] Identify tests and fixtures; record baseline build/test results.
-- [ ] Identify public API and database compatibility constraints.
-- [ ] Search for duplicated code now owned by Supply Chain, Mobility, CRM, Finance, Document, Asset, Identity, or core.
+- [x] Locate a source-bearing historical revision: `andalus-ai/numu@12ce98aff7cc3f86e1263de1697cb9733a243e57`.
+- [x] Record historical Logistics and separate passenger Transport module layouts.
+- [x] Confirm the recovered history includes M54 shipment authorization and M55 partner-webhook authentication changes.
+- [x] Identify historical adapter behavior added by PRs #444/#455 (outbox), #1006/#1048 (booking idempotency), and #1312 (hub operations).
+- [ ] Complete a path-level history comparison for every Courier source/resource/migration path; verify latest source per path.
+- [ ] Complete recursive inventory of Courier domain/application/adapter Java sources, tests, resources, SQL migrations, service descriptors, and POM references.
+- [ ] Identify public API, event, and database compatibility constraints.
+- [ ] Review Fleet overlap with Mobility; do not migrate Fleet wholesale.
+
+## Current extraction status
+
+- [x] Partial Courier source recovery merged in [PR #2](https://github.com/andalus-ai/numou-logistics/pull/2).
+- [x] Application commands/handlers, ports/public API, webhook authentication, tests, and a subset of domain types are present on `main`.
+- [ ] Complete remaining Courier domain/application sources and tests.
+- [ ] Migrate the complete PostgreSQL adapter, including shipment/hub persistence, outbox operations, HTTP event publisher, SQL migrations, and adapter integration tests.
+- [ ] Add missing root and `courier/` Maven reactor POMs after dependency coordinates are verified.
+- [ ] Remove obsolete `numou-fms` parent and old monorepo relative-path assumptions.
 
 ## Dependency reconciliation
 
-- [ ] Verify the currently published Numou parent and BOM coordinates.
-- [ ] Verify Foundation and workflow/Gamelan artifact availability and compatible versions.
+- [ ] Identify canonical current parent and BOM repositories/artifact coordinates.
+- [ ] Verify Foundation and organization artifact coordinates, versions, and API compatibility.
+- [ ] Verify Security vault/secret-resolution contracts; depend on the owning security API, do not copy vault persistence or crypto implementation.
+- [ ] Verify workflow/Gamelan integration only if required by the recovered Courier source.
 - [ ] Replace monolith-internal dependencies with published capability contracts.
-- [ ] Remove direct cross-capability persistence access.
-- [ ] Check for dependency cycles and duplicate shared types.
+- [ ] Remove direct cross-capability persistence access and check dependency cycles.
 
-## Migration
+## Behavior and migration safeguards
 
-- [ ] Preserve behavior and public contracts unless a breaking change is approved.
-- [ ] Move code in coherent bounded-context increments.
+- [ ] Preserve public package/API contracts unless a staged migration is approved.
+- [ ] Preserve tenant isolation and authorization at every application boundary.
+- [ ] Preserve idempotency key scope, request fingerprint conflict behavior, and transactional rollback.
+- [ ] Preserve transactional outbox/inbox semantics and event publication retry behavior.
+- [ ] Preserve timestamped webhook signature validation, tenant-scoped secret resolution, and replay-window checks.
+- [ ] Preserve proof-of-delivery evidence references and audit semantics.
 - [ ] Keep schema/data migration explicit and reversible where practical.
-- [ ] Add tenant isolation and authorization tests at each application boundary.
-- [ ] Add idempotency, outbox/inbox, replay, and lifecycle regression tests.
-- [ ] Update docs and examples to match implemented APIs.
 
 ## Verification and release
 
 - [ ] Build from a clean checkout using the verified parent/BOM.
 - [ ] Run unit, integration, architecture, and contract tests.
-- [ ] Verify packaging for standalone and embedded use where supported.
-- [ ] Add CI, release, and package publication only after build coordinates and release conventions are confirmed.
-- [ ] Record test output and known limitations in the migration PR.
+- [ ] Run PostgreSQL/Testcontainers integration tests, including idempotency and outbox behavior.
+- [ ] Verify standalone and embedded packaging where supported.
+- [ ] Add CI/package publication only after build and release conventions are confirmed.
+- [ ] Record exact test commands, observed results, and limitations in the migration PR.
 
+## Dependency observations
 
-## M1 extraction progress (2026-12-12)
+- The merged Courier child POMs still reference `tech.kayys.numou:numou-fms:0.1.0-SNAPSHOT` via a missing `../pom.xml` parent.
+- The domain POM references `numou-foundation` and `numou-organization-domain` at `${project.version}`.
+- The application POM references the Courier domain and `numou-organization-domain` at `${project.version}`.
+- The historical PostgreSQL adapter depends on both domain and application contracts, Quarkus Arc/Scheduler/JDBC PostgreSQL/Flyway, and Testcontainers. The historical plugin uses `${quarkus.platform.version}`.
+- The current `numou-organization` root POM still inherits from the old `numou-framework` reactor. The extracted repositories therefore do not yet demonstrate a uniform standalone parent/BOM convention.
+- Canonical parent/BOM/Foundation repository names and artifact coordinates remain unverified. Do not guess replacement coordinates or Quarkus versions.
+- Security vault implementation belongs to the Security capability. Logistics should integrate through `CourierWebhookSecretResolver`/the agreed security contract, not duplicate key storage or crypto.
+- No successful Maven build or test result is claimed. This is not a release candidate.
 
-- [x] Located a source-bearing historical revision: `andalus-ai/numu@12ce98aff7cc3f86e1263de1697cb9733a243e57`.
-- [x] Recorded the Courier module inventory and separated the passenger Transport scope.
-- [x] Began a byte-preserving source copy under `courier/` on branch `feat/courier-m1-source-extraction`.
-- [ ] Complete the remaining Courier domain and PostgreSQL adapter files, including all migrations and tests.
-- [ ] Reconcile the old `numou-fms` parent and snapshot dependencies with current standalone parent/BOM conventions.
-- [ ] Verify dependency artifacts and repository publication before finalizing Maven coordinates.
-- [ ] Run a clean Maven build and all available tests; do not mark migration complete before this passes.
-
-### Dependency observations
-
-- The historical Courier domain POM depends on `numou-foundation` and `numou-organization-domain`.
-- The current `numou-organization` repository still declares its parent as the old `numou-framework` reactor, while current `numou-identity` and `numou-mobility` use a standalone `numou-parent` plus imported `numou-bom`. These conventions are not yet uniform across the extracted repositories.
-- The historical PostgreSQL adapter uses Quarkus Arc, Scheduler, JDBC PostgreSQL, Flyway, and Testcontainers. Its Quarkus platform version must come from the verified current parent/BOM, not be guessed here.
-- The current organization artifact is named `numou-organization-domain`; verify package/API compatibility before assuming the historical dependency is drop-in compatible.
-
-This branch is an in-progress source migration, not yet a buildable release candidate. Files copied so far retain their historical contents and package names; they have not yet been mechanically rewritten to new dependency versions.
