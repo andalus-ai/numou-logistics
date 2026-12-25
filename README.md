@@ -44,7 +44,7 @@ The PR #5 branch adds a root `numou-logistics` reactor and `courier` aggregator.
 - `numou-organization-domain` is still referenced by Courier, but the current standalone `numou-organization` repository retains its legacy parent. Its publishable artifact coordinates and compatibility are not yet established. No guessed package endpoint is configured.
 - No Maven build, unit test, or PostgreSQL integration test is claimed as passing.
 
-See [AGENTS.md](AGENTS.md), [DOMAIN-CAPABILITY-MATRIX.md](DOMAIN-CAPABILITY-MATRIX.md), [docs/source-audit.md](docs/source-audit.md), and [docs/migration-checklist.md](docs/migration-checklist.md).
+See [AGENTS.md](AGENTS.md), [DOMAIN-CAPABILITY-MATRIX.md](DOMAIN-CAPABILITY-MATRIX.md), [docs/source-audit.md](docs/source-audit.md), [docs/migration-checklist.md](docs/migration-checklist.md), and [docs/maven-build.md](docs/maven-build.md).
 
 ## Development
 
