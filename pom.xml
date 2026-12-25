@@ -31,12 +31,5 @@
             <releases><enabled>true</enabled></releases>
             <snapshots><enabled>true</enabled></snapshots>
         </repository>
-        <repository>
-            <id>numou-organization</id>
-            <name>Numou Organization GitHub Packages</name>
-            <url>https://maven.pkg.github.com/andalus-ai/numou-organization</url>
-            <releases><enabled>true</enabled></releases>
-            <snapshots><enabled>true</enabled></snapshots>
-        </repository>
     </repositories>
 </project>
