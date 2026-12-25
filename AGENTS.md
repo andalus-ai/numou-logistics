@@ -2,49 +2,45 @@
 
 ## Mission
 
-Build the Numou Logistics capability as a reusable, production-grade module set. Keep the repository focused on logistics-domain ownership; do not turn it into a second copy of Numou core, Supply Chain, Mobility, CRM, Finance, Identity, Document, or Asset.
+Build Numou Logistics as a reusable capability for shipment and consignment orchestration. Keep ownership separate from Supply Chain, Mobility, passenger Transport, CRM, Finance, Identity, Document, Asset, and Numou core.
 
 ## Required workflow
 
-1. Inspect the current repository, its parent/BOM conventions, and the corresponding source in the original `andalus-ai/numu` repository before changing implementation.
-2. Prefer a cohesive milestone with tests and documentation over many tiny changes.
-3. Preserve existing public APIs unless a migration is explicitly planned and documented.
-4. For each milestone, record changed modules, dependency changes, migration notes, test commands, and known limitations in the pull request.
-5. Never claim tests, builds, releases, or CI passed unless the result was observed.
+1. Inspect the current repository and the historical source in `andalus-ai/numu` before changing implementation.
+2. Verify current parent, BOM, and dependency artifact coordinates from their actual owning repositories; do not infer them from old monorepo POMs.
+3. Work in cohesive milestones with tests and documentation.
+4. Preserve public APIs and package names unless a migration is explicitly planned and documented.
+5. Record changed modules, dependency changes, migration notes, test commands, and known limitations in each PR.
+6. Never claim builds, tests, releases, or CI passed unless the result was observed.
 
 ## Architecture rules
 
-- Keep domain model and policies independent from REST, messaging, persistence, and framework adapters.
-- Enforce tenant isolation in application/service boundaries and persistence queries. Never derive authorization from an untrusted request field.
-- Validate state transitions centrally; avoid scattered status-string mutation.
-- Use stable identifiers and explicit time semantics. Preserve event occurrence time separately from processing/recording time where relevant.
-- Make externally retried commands idempotent. Define idempotency scope and conflict behavior.
-- Use transactional outbox/inbox patterns for reliable cross-capability integration where atomicity is required.
+- Keep domain and application logic independent of REST, messaging, persistence, and framework adapters.
+- Enforce tenant isolation at application and persistence boundaries; never trust an unverified tenant ID from request data.
+- Validate lifecycle transitions centrally and preserve event occurrence time separately from processing time.
+- Make externally retried commands idempotent with explicit scope and conflict semantics.
+- Use transactional outbox/inbox patterns where reliable event delivery is required.
 - Audit material business transitions without leaking secrets or unnecessary personal data.
-- Version published API/event contracts and provide compatibility/migration tests.
-- Do not access another capability's tables or repositories directly. Integrate through its published API, event, or contract.
-- Keep persistence migrations additive and review rollback/forward-compatibility implications.
-- Do not create duplicate Money, Party, Customer, Driver, Vehicle, Inventory, Asset, Document, Identity, or Workflow domain models when an owning Numou capability exists.
+- Version published API/event contracts and test compatibility.
+- Never access another capability's tables or repositories directly.
+- Do not duplicate Money, Party, Customer, Driver, Vehicle, Inventory, Asset, Document, Identity, or Workflow models.
+- Keep passenger Transport out of this repository. Do not import historical Fleet wholesale; reconcile Mobility ownership first.
 
 ## Dependency discipline
 
-- Verify artifact coordinates and versions from the actual Numou parent/BOM and published repositories.
-- Prefer BOM-managed dependencies; do not pin versions independently without a documented reason.
-- Avoid dependency cycles. Shared contracts belong in the owning capability or an explicitly approved contract artifact.
-- Keep optional integrations behind ports/adapters so the core logistics domain can be used independently.
+- Verify parent/BOM coordinates and artifact availability from current repositories.
+- Prefer BOM-managed versions; avoid independently pinning framework versions.
+- Avoid dependency cycles and duplicate shared types.
+- Keep optional integrations behind ports/adapters.
+- Historical `numou-fms` and `numou-framework` snapshot references are not valid evidence of a current standalone build.
 
 ## Testing expectations
 
 - Unit-test domain invariants and lifecycle transitions.
-- Test tenant isolation, authorization boundaries, idempotency, duplicate/out-of-order event handling, and failure/retry behavior.
-- Add persistence, API, and event contract tests for adapters.
-- Add integration tests for cross-capability contracts without requiring production credentials.
-- Include migration tests when schema changes are introduced.
+- Test tenant isolation, authorization, idempotency, duplicate/out-of-order events, and retry behavior.
+- Add persistence, API, event-contract, and migration tests with their adapters.
+- Test cross-capability contracts without production credentials.
 
-## Documentation
+## Current migration gate
 
-Update the README, architecture notes, and DOMAIN-CAPABILITY-MATRIX.md when ownership, dependencies, public contracts, or module structure changes. Keep examples aligned with actual APIs; label proposed interfaces as proposals until implemented.
-
-## Current bootstrap constraint
-
-The repository was empty when bootstrapped. Do not invent the old Maven module tree or dependency coordinates. First reconcile the logistics source from `andalus-ai/numu`, then establish a verified build before adding implementation.
+PR #2 merged a partial Courier source recovery. It is not a buildable release candidate: the root and `courier/` parent POMs are absent, child POMs reference the obsolete `numou-fms` parent, and the PostgreSQL adapter/migrations are not yet migrated. Before adding new features, complete the source/dependency closure, establish a verified Maven reactor, and run a clean build plus tests. Update the migration checklist and source audit as evidence changes.
