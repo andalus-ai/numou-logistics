@@ -72,3 +72,22 @@ The historical parent used `tech.kayys.numou:numou-framework:0.1.0-SNAPSHOT` and
 ## Next implementation step
 
 Complete a path-level Courier inventory, including the PostgreSQL adapter's complete Java/test/resource and migration manifest. Then recover the adapter and SQL migrations as a source-preserving unit, reconcile the application/security contracts, and establish a standalone Maven reactor against verified artifacts. Do not advance to release-governance features until this gate passes.
+
+## Extraction update — 2026-12-26
+
+- PR [#4](https://github.com/andalus-ai/numou-logistics/pull/4) is merged. The current `main` branch now contains the exact Courier Flyway migration chain V1–V27.
+- PR [#5](https://github.com/andalus-ai/numou-logistics/pull/5) remains open and carries 22 PostgreSQL adapter production Java files, 20 adapter test files, and the recovered adapter README. Its branch also contains the migrations for a self-contained review, although PR #4 already landed them on `main`.
+- PR #5 now proposes `pom.xml`, `courier/pom.xml`, and the adapter POM, and changes the domain/application module parents to a standalone reactor. The root inherits from the shared `tech.kayys.numou:numou-parent:0.1.0-SNAPSHOT` defined at `andalus-ai/numu/core/parent/pom.xml`.
+- The shared parent declares Java 21, Quarkus BOM `4.0.2`, JUnit BOM `5.11.0`, AssertJ `3.26.3`, and compiler/Surefire plugin management. These are values observed in the current shared parent source, not independently verified package-resolution results.
+- Numou Core workflows define validation, snapshot publication, and clean-room package-consumer checks for the shared parent/Core artifacts. The Logistics reactor still needs authenticated GitHub Packages access configured for parent resolution.
+- The Courier domain/application POMs continue to depend on `numou-foundation` and `numou-organization-domain` at `${project.version}`. Foundation is built by Numou Core; the organization repository still inherits its legacy monorepo parent, so its independently consumable artifact and publication path remain a blocker.
+- The historical adapter POM was restored as a source of dependency intent: domain + application, Quarkus Arc/Scheduler/JDBC PostgreSQL/Flyway, JUnit, and Testcontainers. The Quarkus plugin continues to use the shared `quarkus.platform.version` property. Testcontainers remains at the historical `1.20.2` version.
+- No Maven build, test, package resolution, or PostgreSQL integration run is claimed. The reactor structure is proposed, not yet proven buildable.
+
+### Dependency/release gates still open
+
+1. Configure Maven settings/CI credentials and an active repository profile so Maven can resolve `numou-parent` before it reads the root project model.
+2. Verify that `numou-foundation:0.1.0-SNAPSHOT` is present in the Numou Core package repository and resolves from a clean local Maven repository.
+3. Establish a supported standalone publication/build path for `numou-organization-domain`; do not add a guessed repository URL or substitute a duplicate organization model.
+4. Run `mvn -B -ntp -f pom.xml -DskipTests validate`, then compile/unit tests, then PostgreSQL/Testcontainers tests. Record actual outcomes and repair any source or dependency gaps.
+5. Reconcile PR #5 with merged PR #4 before merge; PR #5 branch contains the migrations already merged through PR #4.

@@ -61,3 +61,16 @@ Preserve the original implementation and its contracts rather than silently repl
 - Security vault implementation belongs to the Security capability. Logistics should integrate through `CourierWebhookSecretResolver`/the agreed security contract, not duplicate key storage or crypto.
 - No successful Maven build or test result is claimed. This is not a release candidate.
 
+
+## Extraction update — 2026-12-26
+
+- [x] Recover exact Courier Flyway migrations V1–V27 (merged in [PR #4](https://github.com/andalus-ai/numou-logistics/pull/4)).
+- [x] Recover 22 PostgreSQL adapter production classes and 20 adapter tests on the open [PR #5](https://github.com/andalus-ai/numou-logistics/pull/5).
+- [x] Identify the canonical shared Maven parent source: `andalus-ai/numu/core/parent/pom.xml`, coordinates `tech.kayys.numou:numou-parent:0.1.0-SNAPSHOT`.
+- [x] Add a proposed root Logistics reactor, Courier aggregator, and adapter POM on PR #5; replace legacy `numou-fms` child-parent references with the local reactor.
+- [ ] Configure authenticated GitHub Packages repository access in Maven settings/CI so the shared parent can resolve before the project model is loaded.
+- [ ] Verify clean-room resolution of `numou-foundation:0.1.0-SNAPSHOT` from Numou Core Packages.
+- [ ] Resolve the standalone `numou-organization-domain` publication/build path. The current organization repository still uses its old monorepo parent; do not invent coordinates or repository endpoints.
+- [ ] Run Maven validate/compile and unit tests after all external dependencies resolve.
+- [ ] Run PostgreSQL/Testcontainers integration tests and record actual results.
+- [ ] Reconcile PR #5 with PR #4 already merged; PR #5 branch includes the same migration history.
