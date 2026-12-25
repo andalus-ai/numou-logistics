@@ -1,25 +1,33 @@
-# Courier PostgreSQL schema history
+# Courier PostgreSQL adapter — extraction status
 
-This directory preserves the historical Courier PostgreSQL migration chain recovered from the
-Numou monorepo at commit `12ce98aff7cc3f86e1263de1697cb9733a243e57`.
+This module is being recovered from the historical Numou monorepo. The Java source and tests in
+this directory preserve the historical `tech.kayys.numou.courier.adapter.postgres` package and
+are intended to retain the existing JDBC, outbox, delivery, hub-operations, and proof-of-delivery
+contracts.
 
-## Scope
+## Recovered source
 
-- `src/main/resources/db/migration` contains the original ordered Flyway migrations V1–V27.
-- Migration filenames and SQL bodies are preserved; do not renumber, rewrite, squash, or reuse
-  these versions.
-- The chain covers hubs, shipment and parcel foundations, tracking and custody, hub transfers,
-  dispatch and proof of delivery, operational outbox, commercial/network configuration, pickup,
-  dispatch waves, containers and seals, scan operations, discrepancy handling, POD evidence,
-  delivery completion, outbox publication/audit, and shipment-booking idempotency.
+- All 22 historical production Java files are restored.
+- All 20 historical adapter tests are restored, including PostgreSQL/Testcontainers integration
+  coverage, migration contract tests, outbox publication tests, shipment-booking idempotency tests,
+  and tenant-boundary tests.
+- The 27 Flyway migrations are tracked in the companion migration-recovery change; do not assume
+  they are present on every branch until that change is merged.
 
-## Extraction status
+## Build status
 
-This is a source-recovery step, not a claim that the standalone adapter is buildable. The original
-adapter POM still inherits from the former monorepo parent and references dependency coordinates
-whose publication/source-of-truth must be verified before a standalone Maven reactor is introduced.
-The JDBC adapter classes and their integration tests are being recovered and reconciled separately.
+This source recovery does not yet establish a buildable standalone Maven module. The historical
+adapter POM inherits from the former monorepo `numou-fms` parent, and the extracted repository
+still needs a verified parent/BOM and dependency-publication baseline. Do not replace those with
+guessed coordinates or versions. Resolve the reactor and dependency graph in a separate change,
+then run the full unit and PostgreSQL integration test suite.
 
-Before enabling this migration chain in a deployed database, verify the target schema ownership,
-Flyway baseline, and whether any of these migrations have already been applied. Never replay this
-chain against an existing database without checking its Flyway schema history.
+## Ownership and safety
+
+- Courier/Logistics owns shipment, parcel, tracking, hub operations, delivery, and outbox behavior.
+- Proof-of-delivery records retain evidence references; durable document storage belongs to the
+  Document capability.
+- Secret vault implementation belongs to Security; partner authentication should consume the
+  existing secret-resolution contract.
+- Preserve tenant scoping, idempotency, transactional outbox semantics, and audit behavior.
+- Verify the Flyway schema history before applying recovered migrations to any existing database.
