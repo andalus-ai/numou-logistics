@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>tech.kayys.numou</groupId>
+        <artifactId>numou-logistics</artifactId>
+        <version>${project.version}</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+    <artifactId>numou-courier</artifactId>
+    <packaging>pom</packaging>
+    <name>Numou Courier</name>
+    <modules>
+        <module>numou-courier-domain</module>
+        <module>numou-courier-application</module>
+        <module>numou-courier-postgres-adapter</module>
+    </modules>
+</project>
