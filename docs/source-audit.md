@@ -1,80 +1,65 @@
 # Original source reconciliation audit
 
-**Audit date:** 2026-12-12  
-**Current source inspected:** `andalus-ai/numu/main`  
-**Recovered historical source inspected:** `andalus-ai/numu` commit `12ce98aff7cc3f86e1263de1697cb9733a243e57`  
-**Target inspected:** `andalus-ai/numou-logistics`
+**Audit date:** 2026-12-25  
+**Historical source inspected:** `andalus-ai/numu` commit `12ce98aff7cc3f86e1263de1697cb9733a243e57`  
+**Target inspected:** `andalus-ai/numou-logistics` default branch `main`
 
-## Findings
+## Current target state
 
-1. The target `numou-logistics` repository was empty before the foundation bootstrap.
-2. The current `numu/main` tree contains no `logistics/` or `transport/` source directory and no root Maven `pom.xml`. The historical source must not be inferred from current-main documentation alone.
-3. **A source-bearing historical commit has now been identified:** `12ce98aff7cc3f86e1263de1697cb9733a243e57` (2026-11-02). At that revision, both `logistics/` and `transport/` exist in the repository tree.
-4. The historical `logistics/pom.xml` defines a `numou-fms` reactor with:
-   - `numou-fleet`
-   - `numou-courier-domain`
-   - `numou-courier-application`
-   - `numou-courier-postgres-adapter`
-   - a separate `bom/pom.xml`
-5. The historical `transport/pom.xml` defines a separate `numou-transport` reactor with:
-   - `transport-domain`
-   - `transport-spi`
-   - `transport-application`
-   - `transport-runtime-quarkus`
-   - `transport-postgres-adapter`
-   - `transport-payment-adapter`
-6. A recursive Git tree inventory of that commit confirms **278 tracked files** across the two capability roots: **216 under logistics/** and **62 under transport/**. The Logistics subtree contains 178 Java files, 54 Java test files, and 29 SQL migration files; the Transport subtree contains 46 Java files, 10 Java test files, and 6 SQL migration files. These counts include module POMs and documentation and are a source inventory baseline, not a claim that all modules should be copied into this repository.
+The earlier bootstrap-only status is obsolete. PR [#2](https://github.com/andalus-ai/numou-logistics/pull/2) is merged and its changed-file manifest confirms a partial Courier source recovery:
 
-The historical parent references `tech.kayys.numou:numou-framework:0.1.0-SNAPSHOT` and a relative path into the old `core/framework` tree. That parent is not a valid dependency assumption for the new standalone repository. Maven coordinates, framework APIs, Java/Quarkus baseline, and transitive dependencies must be reconciled against current extracted repositories before copying build files.
-7. The historical `logistics/README.md` describes broad Fleet Management features, but it is not a reliable module specification. Treat implementation and tests as source of truth, not the README's completion claims.
-8. The monorepo retains Courier/Transportation architecture and milestone documentation, including:
-   - `docs/architecture/ADR-002-neutral-supply-chain-logistics.md`
-   - `docs/architecture/SUPPLY-CHAIN-BOUNDARIES.md`
-   - `docs/architecture/CARGO-COURIER-MILESTONE-7.md` and `CARGO-COURIER-MILESTONE-8.md`
-   - `docs/courier/M53-shipment-booking-idempotency.md`
-   - `docs/courier/M54-shipment-capability-authorization-boundary.md`
-   - `docs/courier/M55-partner-webhook-authentication.md`
-9. The current monorepo also has a `.github/workflows/transport-domain.yml` workflow referencing `transport/pom.xml`, which is absent from current `main`. Do not copy this workflow as-is.
+- Courier application POM, command handlers, application ports/public APIs, webhook authentication, and application tests.
+- Courier domain POM and a subset of domain types including COD, partner/agreement, rate-card, route-plan, delivery-task, dispatch-wave, and hub concepts.
+- Migration checklist updates.
 
-## Architectural interpretation
+The current `main` branch still does not contain a root `pom.xml` or `courier/pom.xml`. Both migrated child POMs declare parent `tech.kayys.numou:numou-fms:0.1.0-SNAPSHOT` with `../pom.xml`, which cannot resolve because the expected parent reactor is absent. The merged manifest does not include the PostgreSQL adapter, SQL migrations, or a complete domain/application source closure. Therefore the extraction is present but not independently buildable based on the current repository state.
 
-Keep capability ownership explicit and avoid reviving the old FMS aggregate as a single owner of every operational concern:
+## Historical source baseline
+
+At historical commit `12ce98aff7cc3f86e1263de1697cb9733a243e57` (2026-11-02), both `logistics/` and `transport/` existed.
+
+The historical logistics reactor contained:
+- `numou-fleet`
+- `numou-courier-domain`
+- `numou-courier-application`
+- `numou-courier-postgres-adapter`
+- a separate BOM POM
+
+The historical passenger transport reactor was separate and contained its own domain, SPI, application, Quarkus runtime, PostgreSQL adapter, and payment adapter.
+
+The recursive historical inventory recorded 216 files under `logistics/` (178 Java files, 54 Java test files, and 29 SQL migrations) and 62 files under `transport/`. These counts are an inventory baseline, not a recommendation to copy every module into this repository.
+
+The historical parent used `tech.kayys.numou:numou-framework:0.1.0-SNAPSHOT` and a relative path into the old monorepo. Those coordinates and paths must not be assumed valid in the standalone repositories.
+
+## Ownership interpretation
 
 - **Logistics/Courier:** shipment and consignment lifecycle, parcel movement, carrier/service selection, tracking milestones, delivery attempts, proof-of-delivery references, returns, claims, and logistics exceptions.
-- **Transport:** scheduled passenger transport, route/service catalog, trips, seat/booking orchestration only where that is the actual historical domain. It is a distinct capability and should not be folded into Courier merely because both involve movement.
-- **Mobility:** driver, vehicle, trip execution, and live location capabilities.
+- **Passenger Transport:** separate capability; do not fold into Courier based only on shared movement terminology.
+- **Mobility:** drivers, vehicles, trip execution, and live location. Historical Fleet code requires explicit ownership review before extraction.
 - **Supply Chain:** inventory, warehouse, fulfillment, and stock invariants.
 - **Finance:** authoritative payments, ledger postings, receivables/payables, and settlement accounting.
-- **CRM/Customer:** party and customer identity/profile references.
+- **CRM:** party/customer identity and profile references.
 - **Document:** durable evidence/document storage and retrieval.
 - **Shared foundation/security/workflow:** tenancy, identity/authorization contracts, audit, messaging/outbox primitives, and workflow orchestration.
 
-The target repository is named `numou-logistics`; therefore do not silently absorb the historical passenger `transport` capability or duplicate Mobility's fleet/driver execution ownership. Record a separate extraction decision for Transport after inspecting its consumers and current repository destination.
+## Dependency findings
+
+- The migrated Courier domain POM depends on `numou-foundation` and `numou-organization-domain`, both at `${project.version}`, while retaining the obsolete `numou-fms` parent.
+- The migrated Courier application POM depends on the domain module and `numou-organization-domain`, also retaining the obsolete parent.
+- The current `numou-organization` root POM still uses the old `numou-framework` parent and relative path `../core/framework/pom.xml`.
+- Attempts to read root POMs from `numou-parent`, `numou-bom`, and `numou-foundation` repositories did not resolve at those repository names/default paths. Do not conclude that the artifacts do not exist elsewhere; their canonical repository names and publication coordinates remain unverified.
+- The historical PostgreSQL adapter used Quarkus Arc, Scheduler, JDBC PostgreSQL, Flyway, and Testcontainers. Do not copy its versions blindly; verify the current baseline first.
 
 ## Migration gates
 
-Before moving source:
-
-1. Inventory every Java source, test, resource, SQL migration, service descriptor, and module POM under the historical directories.
-2. Identify the latest source-bearing revision and compare it with later commits that changed those paths. The commit above is a verified recovery point, not yet proof that it is the latest complete revision.
-3. Trace dependencies to current repositories and published artifacts; remove stale relative paths and old snapshot-only assumptions.
-4. Preserve package/API compatibility where consumers exist; do not rename public contracts as part of a mechanical extraction.
-5. Preserve tenant scoping, idempotency, outbox atomicity, authorization, replay protection, and delivery-evidence integrity.
-6. Port tests and migrations with the implementation; add build verification before declaring the extraction complete.
-7. Keep Transport and Fleet/Mobility boundaries explicit and document any deferred capability rather than creating placeholder modules.
-
-## Extraction scope decision
-
-The first extraction milestone for this repository should recover only the Courier shipment capability and its tests/migrations. The historical Fleet module is not to be copied wholesale: its driver, vehicle, route, and geofence models overlap with the newer Mobility capability and require an explicit ownership review. The separate Transport reactor is passenger transport, not parcel/courier logistics; keep it out of this repository unless a later dependency/consumer audit proves a justified shared boundary.
-
-## What remains unverified
-
-- Whether a later historical commit contains additional source changes after the recovered commit.
-- Whether the old Transport capability has already been extracted to another repository.
-- Exact current published Maven coordinates and compatible Java/Quarkus versions for every dependency.
-- Full source/test/migration dependency closure and whether the historical code builds independently of the old monorepo parent.
-- Current consumer compatibility and whether any public API/event contracts require a staged migration.
+1. Inventory every historical Courier source, test, resource, SQL migration, service descriptor, and module POM.
+2. Compare the recovered historical revision with later commits that changed Courier paths; the recovered commit is a known source point, not proof of latest completeness.
+3. Reconcile all dependencies against current extracted repositories and published artifacts.
+4. Preserve package/API compatibility where consumers exist.
+5. Preserve tenant scoping, idempotency, outbox atomicity, authorization, webhook replay protection, and proof-of-delivery evidence integrity.
+6. Migrate adapter code, migrations, tests, and fixtures with the implementation.
+7. Establish a standalone Maven reactor and verify a clean build and tests before adding new capability milestones.
 
 ## Next implementation step
 
-Perform a full recursive inventory of the historical `logistics/` source at the recovered commit and compare later Courier/Transport commits. Then prepare a source-preserving extraction into this repository, updating parent/BOM/dependency wiring only after verifying the current dependency repositories. Do not hand-rewrite domain logic or invent replacement Maven coordinates.
+Complete the historical Courier dependency/source closure and identify canonical current parent/BOM/foundation/organization artifacts. Then create the missing parent/reactor POMs and migrate the PostgreSQL adapter/migrations only when their dependency baseline is verified. Do not advance to new release-governance features until this gate passes.
