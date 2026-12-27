@@ -74,3 +74,15 @@ Preserve the original implementation and its contracts rather than silently repl
 - [ ] Run Maven validate/compile and unit tests after all external dependencies resolve.
 - [ ] Run PostgreSQL/Testcontainers integration tests and record actual results.
 - [ ] Reconcile PR #5 with PR #4 already merged; PR #5 branch includes the same migration history.
+## Upstream package resolution update — 2026-12-27
+
+- [x] Confirm Organization now has a standalone Maven reactor and a declared `numou-organization-domain:0.1.0-SNAPSHOT` artifact on `main` (merged Organization PR #1).
+- [x] Trace Organization Domain's transitive dependencies to Numou Core (`numou-foundation`, `numou-ecosystem-domain`) and Numou Identity (`numou-identity-domain`).
+- [x] Add the Organization and Identity GitHub Packages repositories to the Logistics root POM.
+- [x] Add Logistics Maven verification workflow with aligned repository/server IDs for Core, Organization, and Identity.
+- [x] Document local Maven settings and the exact upstream dependency graph.
+- [ ] Configure `NUMOU_PACKAGES_READ_TOKEN` with read access to all three package repositories in the Logistics repository settings.
+- [ ] Configure the same token in Organization CI, then run its Maven workflow and publish the Organization snapshot artifacts.
+- [ ] Verify Core, Organization, and Identity `0.1.0-SNAPSHOT` artifacts are available from a clean Maven local repository.
+- [ ] Run Logistics Maven `validate` and `verify`; inspect and fix all compile, unit-test, and Testcontainers failures.
+- [ ] Record successful CI run IDs and actual package-resolution evidence before calling the Logistics reactor buildable.
