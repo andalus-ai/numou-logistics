@@ -91,3 +91,11 @@ Complete a path-level Courier inventory, including the PostgreSQL adapter's comp
 3. Establish a supported standalone publication/build path for `numou-organization-domain`; do not add a guessed repository URL or substitute a duplicate organization model.
 4. Run `mvn -B -ntp -f pom.xml -DskipTests validate`, then compile/unit tests, then PostgreSQL/Testcontainers tests. Record actual outcomes and repair any source or dependency gaps.
 5. Reconcile PR #5 with merged PR #4 before merge; PR #5 branch contains the migrations already merged through PR #4.
+## Upstream Maven dependency audit — 2026-12-27
+
+- The current `andalus-ai/numou-organization` `main` branch now has a standalone reactor (merged PR #1, `build(organization): establish standalone Maven reactor`). Its root POM inherits `tech.kayys.numou:numou-parent:0.1.0-SNAPSHOT`, defines `numou-organization-domain:0.1.0-SNAPSHOT`, and declares GitHub Packages distribution to `https://maven.pkg.github.com/andalus-ai/numou-organization`.
+- Organization's `organization-domain/pom.xml` depends on `numou-foundation`, `numou-ecosystem-domain`, and `numou-identity-domain`, all at `${project.version}`. Foundation and Ecosystem Domain are built in Numou Core; Identity Domain is built in `andalus-ai/numou-identity`.
+- Organization's current Maven verify workflow run fails at `Configure authenticated Numou package repositories` because `NUMOU_PACKAGES_READ_TOKEN` is missing; the Maven verify step is skipped. This confirms the source-level standalone reactor exists, but does not prove any upstream snapshot package was published.
+- Logistics PR for package wiring adds the Organization and Identity GitHub Packages repositories alongside Core. This is the verified transitive dependency closure for the current Courier Domain -> Organization Domain -> Foundation/Ecosystem/Identity chain.
+- Logistics Maven CI uses the same `NUMOU_PACKAGES_READ_TOKEN` secret and aligned repository IDs. It intentionally fails early when the secret is absent rather than reporting a false build pass.
+- No successful Logistics Maven resolution, compilation, test, or publication is claimed. Upstream package publication and token availability remain environment-dependent gates.

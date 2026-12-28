@@ -2,7 +2,7 @@
 
 Numou Logistics owns shipment and consignment orchestration, parcel movement, carrier/service selection, tracking milestones, delivery attempts, proof-of-delivery references, returns, claims, and logistics exceptions.
 
-> **Repository status:** Courier source, PostgreSQL adapter, and 27 Flyway migrations have been recovered across the merged extraction and the open recovery PRs. A standalone Maven reactor is now proposed in PR #5, but dependency resolution and the build are not yet verified. Do not treat this as a release candidate.
+> **Repository status:** Courier domain/application, PostgreSQL adapter, and 27 Flyway migrations have been recovered. The standalone Maven reactor is on `main`. Upstream package repository wiring and a Maven verification workflow are proposed in the current PR. A successful build or published dependency resolution is not yet verified.
 
 ## Scope and ownership
 
@@ -15,7 +15,7 @@ Numou Logistics owns shipment and consignment orchestration, parcel movement, ca
 | Identity and authorization | **numou-identity** / **numou-security** |
 | Payments, receivables, payables, ledger, settlement accounting | **numou-finance** |
 | Durable document/evidence storage | **numou-document** |
-| Shared tenancy, audit, messaging, workflow primitives | Numou core/foundation and workflow capabilities |
+| Shared tenancy, audit, messaging, workflow primitives | Numou Core/foundation and workflow capabilities |
 
 Logistics may reference these capabilities through published contracts. It must not copy their domain entities, persistence models, or business rules. Passenger transport remains a separate capability; do not fold it into Courier. Do not revive the historical Fleet module wholesale where it overlaps Mobility.
 
@@ -34,18 +34,19 @@ Logistics may reference these capabilities through published contracts. It must 
 - [PR #2](https://github.com/andalus-ai/numou-logistics/pull/2) merged: initial Courier domain/application recovery.
 - [PR #3](https://github.com/andalus-ai/numou-logistics/pull/3) merged: source audit and extraction documentation.
 - [PR #4](https://github.com/andalus-ai/numou-logistics/pull/4) merged: exact historical Courier Flyway migrations V1–V27.
-- [PR #5](https://github.com/andalus-ai/numou-logistics/pull/5) open: restores 22 PostgreSQL adapter production classes and 20 tests, and proposes the standalone Maven reactor.
+- [PR #5](https://github.com/andalus-ai/numou-logistics/pull/5) merged: 22 PostgreSQL adapter production classes, 20 tests, and the standalone Maven reactor.
+- Current PR adds Core, Organization, and Identity package resolution plus Maven CI.
 
-The PR #5 branch adds a root `numou-logistics` reactor and `courier` aggregator. All Courier modules inherit through the repository reactor; the root uses the canonical shared `tech.kayys.numou:numou-parent:0.1.0-SNAPSHOT` rather than copying the parent POM. The shared parent is maintained in `andalus-ai/numu/core/parent`.
+## Maven dependency graph
 
-**Remaining build blockers:**
-- The shared parent is published through Numou Core GitHub Packages; Maven must be configured with authenticated access to that repository before parent resolution.
-- `numou-foundation` is produced by the Numou Core reactor and must be available at the matching snapshot version.
-- `numou-organization-domain` is still referenced by Courier, but the current standalone `numou-organization` repository retains its legacy parent. Its publishable artifact coordinates and compatibility are not yet established. No guessed package endpoint is configured.
-- No Maven build, unit test, or PostgreSQL integration test is claimed as passing.
+- Shared parent and Foundation/Ecosystem Domain: Numou Core package repository.
+- Organization Domain: Numou Organization package repository.
+- Identity Domain: Numou Identity package repository (transitive through Organization Domain).
+
+The Organization repository now has a standalone reactor and declares `numou-organization-domain:0.1.0-SNAPSHOT` plus its GitHub Packages publication target. Its latest Maven workflow currently fails before Maven starts because the package-read secret is absent. Artifact publication and availability are therefore still unverified. Logistics must not duplicate Organization or Identity domain types to work around this.
 
 See [AGENTS.md](AGENTS.md), [DOMAIN-CAPABILITY-MATRIX.md](DOMAIN-CAPABILITY-MATRIX.md), [docs/source-audit.md](docs/source-audit.md), [docs/migration-checklist.md](docs/migration-checklist.md), and [docs/maven-build.md](docs/maven-build.md).
 
 ## Development
 
-Before release or new business features, resolve the organization dependency publication path, configure authenticated access to verified Numou packages, then run a clean reactor build and the PostgreSQL/Testcontainers suite. Record exact commands and results in the PR.
+Configure the `NUMOU_PACKAGES_READ_TOKEN` repository secret with read access to Numou Core, Organization, and Identity GitHub Packages. Then run the Maven verify workflow and resolve any missing published snapshots before adding new Logistics features.
